@@ -324,3 +324,75 @@ plt.close()
 # These findings suggest that the company should strengthen
 # its risk assessment and risk-based pricing practices for
 # borrowers with lower credit scores.
+# ── 8. BUSINESS QUESTION 3 ──────────────────────
+
+# Which geographic regions generate the highest return
+# relative to loan amounts?
+
+# Exclude unknown regions from geographic comparisons
+# because these loans cannot be assigned to a specific region.
+regional_data = df[df["region"] != "Unknown"]
+
+# Calculate financial performance for each region.
+regional_summary = regional_data.groupby("region").agg(
+    total_loans=("loan_id", "count"),
+    total_loan_amount=("loan_amount", "sum"),
+    total_profit=("profit", "sum"),
+    average_profit=("profit", "mean"),
+    default_rate=("default_flag", "mean")
+)
+# Calculate profit relative to total regional lending volume.
+regional_summary["return_rate"] = (
+    regional_summary["total_profit"] /
+    regional_summary["total_loan_amount"]
+) * 100
+
+# Convert default rates to percentages.
+regional_summary["default_rate"] *= 100
+
+# Rank regions from highest to lowest return.
+regional_summary = regional_summary.sort_values(
+    "return_rate", ascending=False
+)
+print("\nRegional summary columns:")
+print(regional_summary.columns.tolist())
+print("\nRegional financial performance:")
+print(regional_summary.round(2).to_string())
+# Create a bar chart comparing regional returns.
+plt.figure(figsize=(10, 6))
+
+# Distinguish profitable regions from unprofitable regions.
+colors = [
+    "seagreen" if value >= 0 else "firebrick"
+    for value in regional_summary["return_rate"]
+]
+
+ax = regional_summary["return_rate"].plot(
+    kind="bar",
+    color=colors,
+    rot=0
+)
+
+# Display percentage values on each bar.
+ax.bar_label(ax.containers[0], fmt="%.2f%%", padding=4)
+
+# Add a reference line separating profits from losses.
+plt.axhline(0, color="black", linewidth=0.8)
+
+# Provide additional space for percentage labels.
+ax.margins(y=0.20)
+
+plt.title("Loan Profitability by Geographic Region")
+plt.xlabel("Region")
+plt.ylabel("Profit Relative to Lending Volume (%)")
+plt.tight_layout()
+
+# Save the chart before displaying it.
+plt.savefig(
+    CHARTS_DIR / "regional_returns.png",
+    dpi=300,
+    bbox_inches="tight"
+)
+
+plt.show()
+plt.close()
