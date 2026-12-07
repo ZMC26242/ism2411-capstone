@@ -156,3 +156,95 @@ print(f"{df['default_flag'].mean():.2%}")
 
 print("\nUpdated dataset shape:")
 print(df.shape)
+# ── 5. DESCRIPTIVE SUMMARY ──────────────────────
+
+# Calculate overall financial performance across the loan portfolio.
+total_loans = len(df)
+total_loan_amount = df["loan_amount"].sum()
+total_profit = df["profit"].sum()
+average_loan = df["loan_amount"].mean()
+average_profit = df["profit"].mean()
+
+print("\nOverall financial performance:")
+print(f"Total loans: {total_loans:,}")
+print(f"Total loan amount: ${total_loan_amount:,.2f}")
+print(f"Total profit: ${total_profit:,.2f}")
+print(f"Average loan amount: ${average_loan:,.2f}")
+print(f"Average profit per loan: ${average_profit:,.2f}")
+# Summarize lending activity and profitability by industry.
+industry_summary = df.groupby("industry").agg(
+    total_loans=("loan_id", "count"),
+    total_loan_amount=("loan_amount", "sum"),
+    total_profit=("profit", "sum"),
+    average_profit=("profit", "mean")
+)
+
+print("\nFinancial performance by industry:")
+print(industry_summary.round(2))
+# ── 6. BUSINESS QUESTION 1 ──────────────────────
+
+# Which industries generate the greatest total profit?
+
+# Calculate and rank total profit by industry.
+industry_profit = df.groupby("industry")["profit"].sum()
+industry_profit = industry_profit.sort_values(ascending=False)
+
+print("\nTotal profit by industry:")
+print(industry_profit.round(2))
+
+# Calculate industry profitability relative to lending volume.
+# This provides a more meaningful comparison because
+# the company's overall net profit is negative.
+industry_return = (
+    industry_summary["total_profit"] /
+    industry_summary["total_loan_amount"]
+) * 100
+
+print("\nProfit relative to lending volume by industry (%):")
+print(industry_return.sort_values(ascending=False).round(2))
+
+# Create the charts directory if it does not already exist.
+CHARTS_DIR = BASE_DIR / "charts"
+CHARTS_DIR.mkdir(exist_ok=True)
+
+# Create a horizontal bar chart comparing industry profits.
+plt.figure(figsize=(10, 6))
+
+# Use green for profitable industries and red for losses.
+sorted_profit = industry_profit.sort_values()
+
+colors = [
+    "seagreen" if value >= 0 else "firebrick"
+    for value in sorted_profit
+]
+
+sorted_profit.plot(
+    kind="barh",
+    color=colors
+)
+
+# Add a reference line separating profits from losses.
+plt.axvline(0, color="black", linewidth=0.8)
+
+plt.title("Total Loan Profit by Industry")
+plt.xlabel("Total Profit ($)")
+plt.ylabel("Industry")
+plt.ticklabel_format(style="plain", axis="x")
+plt.tight_layout()
+
+# Save the chart before displaying it.
+plt.savefig(
+    CHARTS_DIR / "industry_profit.png",
+    dpi=300,
+    bbox_inches="tight"
+)
+
+plt.show()
+plt.close()
+
+# Finding:
+# Technology generated the highest total profit at $1.97 million,
+# while Restaurants generated a loss of $4.61 million.
+# Restaurant lending produced a loss of approximately 6.58%
+# relative to lending volume, suggesting that the company
+# should reassess its lending practices within this industry.
