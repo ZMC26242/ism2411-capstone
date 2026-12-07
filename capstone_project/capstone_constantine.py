@@ -248,3 +248,79 @@ plt.close()
 # Restaurant lending produced a loss of approximately 6.58%
 # relative to lending volume, suggesting that the company
 # should reassess its lending practices within this industry.
+# ── 7. BUSINESS QUESTION 2 ──────────────────────
+
+# How do borrower credit scores relate to loan default rates?
+
+# Exclude loans with missing or uncategorized credit scores
+# because they cannot be accurately assigned a risk category.
+credit_data = df.dropna(subset=["credit_category"])
+
+# Calculate loan counts, default counts, and default rates
+# for each credit score category.
+credit_summary = credit_data.groupby(
+    "credit_category", observed=True
+).agg(
+    total_loans=("loan_id", "count"),
+    total_defaults=("default_flag", "sum"),
+    default_rate=("default_flag", "mean")
+)
+
+# Convert default rates into percentages.
+credit_summary["default_rate"] *= 100
+
+print("\nDefault rates by credit category:")
+print(credit_summary.round(2))
+# Create a bar chart comparing default rates across credit categories.
+plt.figure(figsize=(10, 6))
+
+colors = [
+    "firebrick",
+    "darkorange",
+    "gold",
+    "yellowgreen",
+    "seagreen"
+]
+
+ax = credit_summary["default_rate"].plot(
+    kind="bar",
+    color=colors,
+    rot=0
+)
+
+# Display the default rate above each bar.
+ax.bar_label(ax.containers[0], fmt="%.2f%%", padding=3)
+
+# Add the overall portfolio default rate as a reference line.
+plt.axhline(
+    df["default_flag"].mean() * 100,
+    color="black",
+    linestyle="--",
+    label="Overall Default Rate"
+)
+
+plt.title("Loan Default Rates by Credit Score Category")
+plt.xlabel("Credit Score Category")
+plt.ylabel("Default Rate (%)")
+plt.ylim(0, credit_summary["default_rate"].max() * 1.25)
+plt.legend()
+plt.tight_layout()
+
+# Save the chart before displaying it.
+plt.savefig(
+    CHARTS_DIR / "credit_score_defaults.png",
+    dpi=300,
+    bbox_inches="tight"
+)
+
+plt.show()
+plt.close()
+# Finding:
+# Borrowers with Poor credit had the highest observed default
+# rate at 26.92%, compared to just 0.92% for Exceptional credit.
+# Default rates consistently declined as credit scores increased.
+# Poor and Fair credit borrowers accounted for 58.59% of defaults
+# among loans with categorized credit scores.
+# These findings suggest that the company should strengthen
+# its risk assessment and risk-based pricing practices for
+# borrowers with lower credit scores.
