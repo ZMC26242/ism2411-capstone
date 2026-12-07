@@ -396,3 +396,15 @@ plt.savefig(
 
 plt.show()
 plt.close()
+# ── 9. SAVE CLEAN DATA ──────────────────────────
+
+# Export the cleaned dataset with all derived financial metrics.
+# Exclude the DataFrame index because it is not a business variable.
+CLEAN_FILE = BASE_DIR / "data" / "clean_data.csv"
+
+df.to_csv(CLEAN_FILE, index=False)
+
+print("\nCapstone analysis complete.")
+print(f"Clean data saved to: {CLEAN_FILE}")
+print(f"Final dataset shape: {df.shape}")
+print(f"Charts saved to: {CHARTS_DIR}")
