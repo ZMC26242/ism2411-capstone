@@ -50,3 +50,79 @@ print(df.duplicated().sum())
 # Inspect the range of employee counts.
 print("\nEmployee statistics:")
 print(df["Employees"].describe())
+# ── 3. CLEAN ────────────────────────────────────
+
+# Standardize column names to make them easier to reference
+# and maintain consistent naming throughout the analysis.
+df.columns = df.columns.str.strip().str.lower().str.replace(" ", "_")
+
+print("\nStandardized column names:")
+print(df.columns.tolist())
+# Remove exact duplicate records to prevent double-counting
+# loans and overstating financial performance.
+df = df.drop_duplicates()
+
+print("\nShape after removing duplicates:", df.shape)
+# Convert inconsistent date formats into datetime values.
+# Invalid dates become NaT (Not a Time).
+# Retain these records because their financial data is still useful.
+df["application_date"] = pd.to_datetime(
+    df["application_date"],
+    format="mixed",
+    errors="coerce"
+)
+
+print("\nMissing or invalid application dates:")
+print(df["application_date"].isnull().sum())
+# Remove dollar signs and commas from loan amounts.
+# Convert currency strings to numeric values for financial analysis.
+df["loan_amount"] = df["loan_amount"].str.replace("$", "", regex=False)
+df["loan_amount"] = df["loan_amount"].str.replace(",", "", regex=False)
+df["loan_amount"] = pd.to_numeric(df["loan_amount"], errors="coerce")
+# Remove currency formatting from profit values.
+# Retain negative profits because they represent financial losses.
+df["profit"] = df["profit"].str.replace("$", "", regex=False)
+df["profit"] = df["profit"].str.replace(",", "", regex=False)
+df["profit"] = pd.to_numeric(df["profit"], errors="coerce")
+
+print("\nFinancial statistics:")
+print(df[["loan_amount", "profit"]].describe())
+# Remove unnecessary spaces and standardize capitalization
+# to prevent the same industry from being counted separately.
+df["industry"] = df["industry"].str.strip().str.title()
+
+print("\nIndustry categories after formatting:")
+print(df["industry"].value_counts())
+# Correct remaining industry misspellings to ensure
+# loans are grouped under their proper industry.
+df["industry"] = df["industry"].replace({
+    "Resturants": "Restaurants",
+    "Constrction": "Construction"
+})
+
+print("\nCorrected industry categories:")
+print(df["industry"].value_counts())
+# Replace missing regions with "Unknown" to preserve
+# financial records without assigning an incorrect region.
+df["region"] = df["region"].fillna("Unknown")
+
+# Retain missing credit scores to avoid introducing
+# artificial values that could distort credit risk analysis.
+# Exclude these records only from credit score analysis.
+# Treat employee counts of 9999 as suspected placeholders.
+# Replace them with missing values to preserve other loan data.
+df.loc[df["employees"] == 9999, "employees"] = float("nan")
+# Verify the results of all cleaning operations.
+print("\nClean shape:", df.shape)
+
+print("\nRemaining missing values:")
+print(df.isnull().sum())
+
+print("\nRemaining duplicate records:")
+print(df.duplicated().sum())
+
+print("\nClean descriptive statistics:")
+print(df.describe())
+
+print("\nNumber of unique industries:")
+print(df["industry"].nunique())
