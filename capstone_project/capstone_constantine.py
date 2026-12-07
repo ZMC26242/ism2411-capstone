@@ -126,3 +126,33 @@ print(df.describe())
 
 print("\nNumber of unique industries:")
 print(df["industry"].nunique())
+# ── 4. DERIVED COLUMNS ──────────────────────────
+
+# Calculate profit as a percentage of the original loan amount.
+# This allows profitability comparisons across different loan sizes.
+df["profit_margin"] = (
+    df["profit"] / df["loan_amount"].where(df["loan_amount"] > 0)
+) * 100
+# Create a binary indicator to calculate loan default rates.
+# Defaulted loans receive 1; all other known statuses receive 0.
+df["default_flag"] = (df["loan_status"] == "Default").astype(int)
+# Group credit scores into standard credit rating ranges
+# to compare default rates across borrower risk levels.
+df["credit_category"] = pd.cut(
+    df["credit_score"],
+    bins=[300, 580, 670, 740, 800, 851],
+    labels=["Poor", "Fair", "Good", "Very Good", "Exceptional"],
+    right=False
+)
+# Verify that the derived financial metrics were created correctly.
+print("\nDerived financial metrics:")
+print(df[["profit_margin", "default_flag", "credit_category"]].head(10))
+
+print("\nCredit category distribution:")
+print(df["credit_category"].value_counts())
+
+print("\nOverall observed default rate:")
+print(f"{df['default_flag'].mean():.2%}")
+
+print("\nUpdated dataset shape:")
+print(df.shape)
